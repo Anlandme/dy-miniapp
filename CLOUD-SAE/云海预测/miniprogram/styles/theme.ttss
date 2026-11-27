@@ -1,0 +1,31 @@
+/* 头像同源配色：云白、薄荷绿、山峰灰绿。原生导航栏见各页 JSON，Canvas 见 utils/theme.js。 */
+page {
+  --color-background: #f1f8f4;
+  --color-surface: #ffffff;
+  --color-surface-soft: #f4f9f6;
+  --color-surface-mint: #e5f3ec;
+  --color-primary: #276e58;
+  --color-primary-strong: #205c49;
+  --color-primary-soft: #d8eee2;
+  --color-on-primary: #ffffff;
+  --color-text: #243d34;
+  --color-text-secondary: #506c5f;
+  --color-text-muted: #566e62;
+  --color-border: #d7e6de;
+  --color-border-strong: #b6d4c4;
+  --color-success: #276e58;
+  --color-success-bg: #e4f3e9;
+  --color-success-border: #bad9c7;
+  --color-warning: #88621f;
+  --color-warning-bg: #fbf4e4;
+  --color-warning-border: #e4d4af;
+  --color-danger: #a14d48;
+  --color-danger-bg: #fbefec;
+  --color-danger-border: #e7c5bd;
+  --color-cloud-line: #3f8c84;
+  --color-mountain: #6c9580;
+  --color-overlay: rgba(29, 58, 45, .36);
+  --background-page: linear-gradient(180deg, #e9f5ee 0%, #f1f8f4 360rpx, #f6faf7 100%);
+  --background-primary: linear-gradient(135deg, #327c65, #276e58);
+  --shadow-card: 0 8rpx 28rpx rgba(36, 82, 60, .045);
+}

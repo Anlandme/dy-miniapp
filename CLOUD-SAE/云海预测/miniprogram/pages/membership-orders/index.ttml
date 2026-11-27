@@ -1,0 +1,30 @@
+<view class="membership-orders-page">
+  <view class="membership-orders-toolbar">
+    <text class="membership-orders-toolbar-label">当前抖音账号的购买记录</text>
+    <button class="membership-orders-refresh" size="mini" bindtap="refreshMembershipOrders" disabled="{{membershipOrdersLoading}}">刷新状态</button>
+  </view>
+  <view class="membership-orders-error" tt:if="{{membershipOrdersError}}">
+    <text>{{membershipOrdersError}}</text>
+    <button class="membership-secondary-button" bindtap="refreshMembershipOrders" disabled="{{membershipOrdersLoading}}">重试查询</button>
+  </view>
+  <view class="membership-order-card" tt:for="{{membershipOrders}}" tt:key="outTradeNo">
+    <view class="membership-order-head">
+      <text class="membership-order-name">{{item.planName || '会员权益'}}</text>
+      <text class="membership-order-status {{item.statusTone}}">{{item.statusLabel}}</text>
+    </view>
+    <text class="membership-order-amount">{{item.amountLabel}}</text>
+    <view class="membership-order-reference">
+      <text class="membership-order-field-label">订单号</text>
+      <text class="membership-order-reference-value" selectable="{{true}}">{{item.outTradeNo}}</text>
+    </view>
+    <view class="membership-order-field"><text class="membership-order-field-label">下单时间</text><text class="membership-order-field-value">{{item.createdAtLabel || '待同步'}}</text></view>
+    <view class="membership-order-field" tt:if="{{item.paidAtLabel}}"><text class="membership-order-field-label">支付时间</text><text class="membership-order-field-value">{{item.paidAtLabel}}</text></view>
+    <view class="membership-order-field"><text class="membership-order-field-label">权益状态</text><text class="membership-order-field-value">{{item.benefitLabel}}</text></view>
+    <view class="membership-order-field" tt:if="{{item.benefitExpireAtLabel}}"><text class="membership-order-field-label">本单延长至</text><text class="membership-order-field-value">{{item.benefitExpireAtLabel}}</text></view>
+  </view>
+  <view class="membership-orders-state" tt:if="{{membershipOrdersLoading}}">正在查询订单…</view>
+  <view class="membership-orders-state" tt:elif="{{!membershipOrdersError && membershipOrdersLoaded && !membershipOrders.length}}">暂无购买记录，广告解锁不产生支付订单。</view>
+  <button class="membership-secondary-button" tt:elif="{{membershipOrdersHasMore}}" bindtap="loadMoreMembershipOrders">加载更多订单</button>
+  <text class="membership-orders-end" tt:elif="{{!membershipOrdersError && membershipOrders.length}}">已显示全部订单</text>
+  <text class="membership-orders-note">支付或退款状态可能稍有延迟，可点击“刷新状态”查看最新记录。</text>
+</view>

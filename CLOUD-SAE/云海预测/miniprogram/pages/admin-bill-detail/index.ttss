@@ -1,0 +1,4 @@
+@import "../admin-bills/index.ttss";
+
+.membership-order-reference + .membership-order-reference { border-top: 0; padding-top: 0; }
+.membership-order-reference + .membership-order-field { margin-top: 18rpx; }

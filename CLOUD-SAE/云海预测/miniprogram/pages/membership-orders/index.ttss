@@ -1,0 +1,26 @@
+page { background: var(--color-background); color: var(--color-text-secondary); }
+.membership-orders-page { width: 100%; min-height: 100vh; box-sizing: border-box; padding: 20rpx 24rpx calc(36rpx + env(safe-area-inset-bottom)); background: var(--background-page); text-align: left; }
+.membership-secondary-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 72rpx; box-sizing: border-box; margin: 16rpx 0 0; padding: 14rpx 20rpx; border: 1rpx solid var(--color-border-strong); border-radius: 14rpx; background: var(--color-surface-mint); color: var(--color-primary); font-size: 23rpx; line-height: 1.4; }
+.membership-orders-page .membership-secondary-button { width: 100%; min-width: 0; max-width: 100%; }
+.membership-secondary-button::after, .membership-orders-refresh::after { border: 0; }
+.membership-orders-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; width: 100%; box-sizing: border-box; padding: 20rpx 4rpx 6rpx; color: var(--color-text-secondary); font-size: 21rpx; }
+.membership-orders-toolbar-label { display: block; flex: 1 1 0; min-width: 0; text-align: left; line-height: 1.6; }
+.membership-orders-refresh { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: auto; min-width: 0; min-height: 68rpx; box-sizing: border-box; margin: 0; padding: 12rpx 18rpx; border: 1rpx solid var(--color-border-strong); border-radius: 12rpx; background: var(--color-surface-mint); color: var(--color-primary); font-size: 22rpx; line-height: 1.4; white-space: nowrap; }
+.membership-orders-error { padding: 18rpx; border-radius: 14rpx; background: var(--color-danger-bg); color: var(--color-danger); font-size: 22rpx; line-height: 1.6; }
+.membership-order-card { width: 100%; min-width: 0; box-sizing: border-box; margin-top: 18rpx; padding: 26rpx 22rpx; border: 1rpx solid var(--color-border); border-radius: 18rpx; background: var(--color-surface); text-align: left; }
+.membership-order-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18rpx; width: 100%; }
+.membership-order-name { flex: 1 1 0; min-width: 0; color: var(--color-text); font-size: 28rpx; font-weight: 700; text-align: left; }
+.membership-order-status { flex-shrink: 0; color: var(--color-text-secondary); font-size: 21rpx; }
+.membership-order-status.success { color: var(--color-primary); }
+.membership-order-status.pending { color: var(--color-warning); }
+.membership-order-status.error { color: var(--color-danger); }
+.membership-order-amount { display: block; margin: 14rpx 0 20rpx; color: var(--color-text); font-size: 36rpx; font-weight: 700; text-align: left; }
+.membership-order-reference { padding: 18rpx 0; border-top: 1rpx solid var(--color-border); border-bottom: 1rpx solid var(--color-border); font-size: 22rpx; line-height: 1.65; }
+.membership-order-reference-value { display: block; width: 100%; margin-top: 8rpx; color: var(--color-text-secondary); text-align: left; word-break: break-all; }
+.membership-order-field { display: flex; align-items: flex-start; gap: 16rpx; width: 100%; margin-top: 16rpx; font-size: 22rpx; line-height: 1.65; text-align: left; }
+.membership-order-field-label { display: block; color: var(--color-text-secondary); }
+.membership-order-field > .membership-order-field-label { flex: 0 0 120rpx; }
+.membership-order-field-value { display: block; flex: 1 1 0; min-width: 0; color: var(--color-text-secondary); text-align: left; word-break: break-word; }
+.membership-orders-state { padding: 36rpx 8rpx; text-align: center; color: var(--color-text-secondary); font-size: 23rpx; line-height: 1.7; }
+.membership-orders-end, .membership-orders-note { display: block; margin-top: 20rpx; color: var(--color-text-secondary); font-size: 20rpx; line-height: 1.6; }
+.membership-orders-end { text-align: center; }

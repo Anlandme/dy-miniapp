@@ -1,0 +1,466 @@
+<!--pages/prediction/index.ttml-->
+<page-meta page-style="{{showTrendSheet ? 'overflow: hidden;' : ''}}"></page-meta>
+<template name="membershipPurchase">
+  <view class="membership-plan-loading" tt:if="{{membershipPlansLoading}}">正在加载套餐…</view>
+  <view class="membership-plan-grid" tt:elif="{{membershipPlans.length}}">
+    <view
+      class="membership-plan-card {{selectedMembershipPlanId === item.id ? 'selected' : ''}}"
+      tt:for="{{membershipPlans}}"
+      tt:key="id"
+      data-plan-id="{{item.id}}"
+      bindtap="selectMembershipPlan"
+      role="button"
+      aria-label="选择{{item.name}}，价格{{item.priceText}}"
+    >
+      <view class="membership-plan-top">
+        <text class="membership-plan-name">{{item.name}}</text>
+        <view class="membership-plan-flags">
+          <text class="membership-plan-badge" tt:if="{{item.lifetime}}">推荐</text>
+          <text class="membership-plan-check" tt:if="{{selectedMembershipPlanId === item.id}}">✓</text>
+        </view>
+      </view>
+      <text class="membership-plan-price">{{item.priceText}}</text>
+      <text class="membership-plan-promo" tt:if="{{item.promoText}}">{{item.promoText}}</text>
+    </view>
+  </view>
+  <view class="membership-plan-empty" tt:else>
+    <text>套餐暂不可用，请稍后重试</text>
+    <button class="membership-secondary-button" bindtap="retryMembershipPlans">重新加载套餐</button>
+  </view>
+  <view class="membership-purchase-notice">
+    <text class="membership-purchase-notice-title">购买前请仔细阅读</text>
+    <text class="membership-purchase-notice-text">云海预报仅供参考，实际观赏结果受天气等因素影响，无法保证一定能看到云海。</text>
+    <text class="membership-purchase-notice-text">会员为虚拟权益，开通后原则上不退款，法律法规另有规定的除外。请充分了解后谨慎购买。</text>
+  </view>
+  <button
+    class="membership-purchase-button"
+    loading="{{membershipPaymentLoading}}"
+    disabled="{{membershipPaymentLoading || membershipPlansLoading || !selectedMembershipPlanId}}"
+    bindtap="purchaseMembershipPlan"
+  >{{membershipPaymentLoading ? '支付处理中…' : (forecastUnlocked ? '立即续费' : '立即开通')}}</button>
+  <text class="membership-payment-pending" tt:if="{{membershipPaymentPending}}">支付已完成，权益同步中…</text>
+  <text class="membership-payment-note">支付成功后，权益按所选时长顺延。</text>
+</template>
+
+<template name="preset-search-panel">
+  <view class="preset-search-panel" tt:if="{{showPresetSearch}}">
+    <view class="preset-search-heading">
+      <text>已收录观测点</text>
+      <button class="preset-search-close" bindtap="onClosePresetSearch">取消</button>
+    </view>
+    <view class="preset-search-state" tt:if="{{presetSearchLoading}}">正在查找观测点…</view>
+    <view class="preset-search-state" tt:elif="{{presetSearchError}}">
+      <text>{{presetSearchError}}</text>
+      <button class="preset-search-retry" bindtap="onRealtimeSearchConfirm">重试</button>
+    </view>
+    <view class="preset-search-state" tt:elif="{{!presetSearchQuery}}">输入观测点名称或省市区，例如「牛背山」「浙江」</view>
+    <view class="preset-search-state preset-search-empty" tt:elif="{{!presetSearchResults.length}}">
+      <view class="preset-search-empty-copy">
+        <text class="preset-search-empty-title">没有找到想去的地点？</text>
+        <text class="preset-search-empty-desc">提交省市和地点名，我们会评估补充到观测点列表。</text>
+      </view>
+      <button class="preset-search-request" data-source="search" bindtap="openLocationRequest">申请添加</button>
+    </view>
+    <block tt:else>
+      <scroll-view class="preset-search-results" scroll-y>
+        <view class="preset-search-result" tt:for="{{presetSearchResults}}" tt:key="pointId" role="button" aria-label="查看{{item.name}}云海预报" data-point-id="{{item.pointId}}" bindtap="onPresetSearchResultTap">
+          <view class="preset-search-copy">
+            <view class="preset-search-title-row">
+              <text class="preset-search-name">{{item.name}}</text>
+              <text class="preset-search-altitude" tt:if="{{item.altitude != null}}">{{item.altitude}} 米</text>
+            </view>
+            <text class="preset-search-region">{{item.region}}</text>
+          </view>
+          <view class="preset-search-open">
+            <text>查看预报</text>
+            <text class="preset-search-chevron">›</text>
+          </view>
+        </view>
+      </scroll-view>
+      <button class="point-load-more" tt:if="{{presetSearchTotal > presetSearchResults.length}}" bindtap="loadMorePresetSearchResults">加载更多（{{presetSearchResults.length}} / {{presetSearchTotal}}）</button>
+    </block>
+  </view>
+</template>
+
+<view class="page {{showPointPrediction ? 'point-result-page' : ''}}">
+  <!-- 地点的预测结果：只在选点后展示 -->
+  <view class="dashboard-header" tt:if="{{showPointPrediction}}">
+    <view class="point-result-toolbar">
+      <button class="point-result-back" bindtap="returnToNearby" aria-label="返回首页">
+        <text class="point-result-back-icon" aria-hidden="true">‹</text>
+        <text>返回首页</text>
+      </button>
+      <text class="point-result-label">云海预测结果</text>
+    </view>
+
+    <view class="point-context-card">
+    <view class="point-result-location" tt:if="{{realtimeLocation}}">
+      <view class="point-result-title-row">
+        <text class="point-result-name">{{realtimeLocation.name}}</text>
+        <text class="point-result-altitude" tt:if="{{realtimeLocation.altitude != null}}" aria-label="海拔 {{realtimeLocation.altitude}} 米">· {{realtimeLocation.altitude}} 米</text>
+      </view>
+      <view class="point-result-meta" tt:if="{{realtimeLocation.isMapSelection}}">
+        <text>纬度 {{realtimeLocation.latitude}} · 经度 {{realtimeLocation.longitude}}</text>
+      </view>
+    </view>
+    <view class="weather-mode-panel">
+      <text class="weather-mode-label">数据源</text>
+      <view class="weather-mode-switch">
+        <button class="weather-mode-option {{weatherMode === 'gfs' ? 'is-selected' : ''}}" data-mode="gfs" bindtap="onWeatherModeChange" aria-label="使用 GFS 数据预测" aria-pressed="{{weatherMode === 'gfs'}}">GFS</button>
+        <button class="weather-mode-option {{weatherMode === 'ifs' ? 'is-selected' : ''}}" data-mode="ifs" bindtap="onWeatherModeChange" aria-label="使用 IFS 数据预测" aria-pressed="{{weatherMode === 'ifs'}}">IFS</button>
+      </view>
+    </view>
+    </view>
+    <view class="loading dashboard-loading" tt:if="{{loading}}">
+      <view class="spinner"></view>
+      <text>正在获取云海预报…</text>
+    </view>
+    <view class="error" tt:if="{{errorMessage && !loading}}">
+      <text class="error-title">数据暂时不可用</text>
+      <text class="error-detail">{{errorMessage}}</text>
+      <view class="retry" bindtap="retryRealtimeLocation">重新加载</view>
+    </view>
+  </view>
+
+  <view class="feature-content" tt:if="{{showPointPrediction}}">
+    <view class="tab-content decision-tab" tt:if="{{prediction && prediction.isTiandi && !loading && tiandiView}}">
+      <view class="decision-hero">
+        <view class="hero-heading">
+          <text class="hero-score-label">今日日出窗口峰值</text>
+          <view class="hero-trend-action" role="button" aria-label="查看逐小时趋势" bindtap="openCloudseaTrend" hover-class="hero-trend-action-hover">
+            <text>逐小时趋势</text><text class="hero-trend-arrow">›</text>
+          </view>
+        </view>
+        <view class="hero-main">
+          <view class="probability-block">
+            <text class="probability-number">{{tiandiView.headline.peak == null ? '--' : tiandiView.headline.peak}}</text>
+            <text class="probability-unit" tt:if="{{tiandiView.headline.peak != null}}">%</text>
+          </view>
+        </view>
+        <text class="hero-missing" tt:if="{{tiandiView.headline.peak == null}}">今天的日出窗口评分资料不足</text>
+        <view class="hero-stats">
+          <view class="hero-stat-card">
+            <text class="hero-stat-label">峰值时刻</text>
+            <text class="hero-stat-value">{{tiandiView.headline.peakTime || '待获取'}}</text>
+          </view>
+          <view class="hero-stat-card">
+            <text class="hero-stat-label">日出时间</text>
+            <text class="hero-stat-value">{{tiandiView.headline.sunrise || '待获取'}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="forecast-card" tt:if="{{tiandiView.days.length}}">
+      <view class="forecast-teaser">
+        <view class="forecast-teaser-head" bindtap="toggleForecastExpanded" role="button"><text class="forecast-teaser-title">未来 3 天云海预报</text><text class="forecast-card-action">{{forecastExpanded ? '收起' : '查看详情'}} <text class="forecast-card-chevron">{{forecastExpanded ? '⌃' : '›'}}</text></text></view>
+        <view class="forecast-preview-row" tt:if="{{!forecastExpanded}}"><block tt:for="{{tiandiView.days}}" tt:key="date"><view class="forecast-preview-day"><text class="forecast-preview-label">{{item.dateLabel}}</text><text class="forecast-preview-peak">{{item.peak == null ? '--' : item.peak + '%'}}</text><text class="forecast-preview-level">{{item.peakTime || '暂无峰值'}}</text></view></block></view>
+      </view>
+      <view class="forecast-inline-panel" tt:if="{{forecastExpanded}}"><view class="forecast-window-list">
+        <block tt:for="{{tiandiView.days}}" tt:key="date"><view class="forecast-window"><view class="forecast-date"><text class="forecast-day">{{item.dateLabel}}</text><text class="forecast-date-value">{{item.date}}</text><text class="forecast-sunrise">日出 {{item.sunrise || '待获取'}}</text></view><view class="forecast-time"><text class="forecast-caption">窗口峰值时刻</text><text class="forecast-time-value">{{item.peakTime || '待获取'}}</text></view><view class="forecast-score"><text class="forecast-peak">{{item.peak == null ? '--' : item.peak + '%'}}</text></view></view></block>
+      </view></view>
+      </view>
+      <view class="ad-section" tt:if="{{forecastBannerId && membershipStatusLoaded && !forecastUnlocked}}"><ad unit-id="{{forecastBannerId}}" bindload="adLoad" binderror="adError" bindclose="adClose"></ad></view>
+      <view class="cloud-chart-section supporting-trend-card" tt:if="{{tiandiView.hours.length && !showTrendSheet}}">
+        <view class="supporting-trend-header"><view><text class="supporting-trend-title">低云趋势</text></view><text class="swipe-hint">滑动 · 点选时刻</text></view>
+        <block tt:if="{{tiandiCloudChart}}">
+          <view class="cloud-layer-summary">
+            <text class="cloud-layer-time">{{tiandiCloudChart.selection.time}}</text>
+            <view class="cloud-layer-bounds" tt:if="{{tiandiCloudChart.selection.base}}"><text>云底 {{tiandiCloudChart.selection.base}}</text><text>云顶 {{tiandiCloudChart.selection.top}}</text></view>
+            <text class="cloud-layer-status">{{tiandiCloudChart.selection.status}}</text>
+          </view>
+          <view class="cloud-chart-frame">
+            <view class="y-axis-fixed" style="height: {{tiandiCloudChart.height}}px;"><text class="cloud-altitude-label {{index === 0 ? 'is-top' : (index === 4 ? 'is-bottom' : '')}}" tt:for="{{tiandiCloudChart.ticks}}" tt:key="label" style="top: {{item.top}}px;">{{item.label}}</text></view>
+            <scroll-view class="cloud-chart-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+              <view class="cloud-layer-container" style="width: {{tiandiCloudChart.width}}px; height: {{tiandiCloudChart.height}}px;">
+                <view class="cloud-layer-chunks"><canvas type="2d" class="cloud-layer-chunk tiandi-cloud-canvas" tt:for="{{tiandiCloudChart.chunks}}" tt:key="key" style="width: {{item.width}}px; height: {{tiandiCloudChart.height}}px;"></canvas></view>
+                <view class="cloud-layer-viewer" tt:if="{{tiandiCloudChart.viewerTop != null}}" style="top: {{tiandiCloudChart.viewerTop}}px;"></view>
+                <view class="cloud-layer-cursor" style="left: {{tiandiCloudChart.cursorLeft}}px;"></view>
+                <view class="cloud-layer-hit-area"><view class="cloud-layer-hour {{index === tiandiCloudChart.selectedIndex ? 'is-selected' : ''}}" tt:for="{{tiandiCloudChart.columns}}" tt:key="time" data-index="{{index}}" bindtap="onTiandiCloudHourTap" role="button" aria-label="查看{{item.dateLabel}} {{item.hour}}的云层高度"></view></view>
+              </view>
+              <view class="x-axis-labels" style="width: {{tiandiCloudChart.width}}px;"><view class="x-label-group" tt:for="{{tiandiCloudChart.columns}}" tt:key="time" data-index="{{index}}" bindtap="onTiandiCloudHourTap"><text class="x-label-hour">{{item.hour}}</text><text class="x-label-date" tt:if="{{index === 0 || item.hour === '00:00'}}">{{item.dateLabel}}</text></view></view>
+            </scroll-view>
+          </view>
+          <view class="cloud-layer-legend"><view class="cloud-layer-legend-item"><view class="cloud-layer-density-key" style="background: linear-gradient(90deg,#fff,#418cca);"></view><text>云量由少到多</text></view><view class="cloud-layer-legend-item" tt:if="{{tiandiCloudChart.viewerLabel}}"><view class="cloud-layer-viewer-key"></view><text>{{tiandiCloudChart.viewerLabel}}</text></view></view>
+          <text class="cloud-layer-note">观景点所在气象格点的低云，时刻之间的轮廓按预报插值；颜色深浅表示低云量，斜纹表示资料不足。</text>
+        </block>
+        <text class="tiandi-layer-error" tt:if="{{tiandiCloudChartError}}">{{tiandiCloudChartError}}</text>
+
+        <button class="point-load-more" tt:if="{{!tiandiCloudChartLoading && (tiandiCloudChartFailed || tiandiCloudChartError)}}" bindtap="retryTiandiCloudChart">重新绘制</button>
+      </view>
+      <view class="weather-table-section" tt:if="{{tiandiView.hours.length}}">
+        <view class="section-heading compact-heading"><text class="section-title-new">逐小时天气预报</text><text class="swipe-hint">左右滑动</text></view>
+        <view class="weather-table-frame"><view class="weather-table-labels"><view class="table-row time-row"><view class="table-cell header-cell">时间</view></view><view class="table-row"><view class="table-cell header-cell">气温</view></view><view class="table-row"><view class="table-cell header-cell">风速</view></view><view class="table-row"><view class="table-cell header-cell">能见度</view></view><view class="table-row"><view class="table-cell header-cell">降水量</view></view></view>
+          <scroll-view class="weather-table-scroll" scroll-x="true" enhanced="true" show-scrollbar="false"><view class="weather-table" style="width: {{tiandiView.hours.length * 80}}px;"><view class="table-row time-row"><view class="table-cell" tt:for="{{tiandiView.hours}}" tt:key="time"><text class="time-hour">{{item.hour}}</text><text class="time-date">{{item.dateLabel}}</text></view></view><view class="table-row"><view class="table-cell" tt:for="{{tiandiView.hours}}" tt:key="time">{{item.temperature}}</view></view><view class="table-row"><view class="table-cell" tt:for="{{tiandiView.hours}}" tt:key="time">{{item.wind}}</view></view><view class="table-row"><view class="table-cell" tt:for="{{tiandiView.hours}}" tt:key="time">{{item.visibility}}</view></view><view class="table-row"><view class="table-cell" tt:for="{{tiandiView.hours}}" tt:key="time">{{item.precipitation}}</view></view></view></scroll-view>
+        </view>
+      </view>
+
+    </view>
+
+  </view>
+
+  <!-- 附近观测点：列表、搜索和地图共用地点结果入口 -->
+  <view class="feature-content nearby-page" tt:if="{{activeFeature === 'nearby' && !showPointPrediction}}">
+    <view class="nearby-tab">
+      <view class="nearby-search-panel">
+        <view class="search-box-full">
+          <input
+            class="search-input"
+            placeholder="搜索已收录观测点"
+            confirm-type="search"
+            maxlength="80"
+            placeholder-class="search-placeholder"
+            value="{{realtimeSearchText}}"
+            bindinput="onRealtimeSearchInput"
+            bindconfirm="onRealtimeSearchConfirm"
+            bindfocus="onRealtimeSearchFocus"
+          />
+          <text class="search-prefix">⌕</text>
+          <text class="clear-icon" tt:if="{{realtimeSearchText}}" bindtap="onClearRealtimeSearch">×</text>
+        </view>
+        <view class="locate-btn" bindtap="getCurrentLocation"><text class="locate-icon">◎</text></view>
+      </view>
+      <template is="preset-search-panel" data="{{showPresetSearch, presetSearchLoading, presetSearchError, presetSearchQuery, presetSearchResults, presetSearchTotal}}" />
+      <view class="nearby-header-card">
+        <view><text class="nearby-title">附近云海观测点</text><text class="nearby-subtitle" tt:if="{{nearbySourceLocationName}}">以 {{nearbySourceLocationName}} 为中心 · 按距离由近到远</text></view>
+        <view class="nearby-header-actions">
+          <text class="nearby-count" tt:if="{{nearbyPointTotal > 0}}">{{nearbyPointTotal}} 个</text>
+          <view class="nearby-view-toggle" bindtap="toggleNearbyView">
+            <text class="nearby-view-toggle-icon">{{nearbyViewMode === 'list' ? '⌖' : '☷'}}</text>
+            <text>{{nearbyViewMode === 'list' ? '地图' : '列表'}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="nearby-empty" tt:if="{{nearbyObservationPoints.length === 0 && nearbyViewMode === 'list'}}"><text class="nearby-empty-title">{{nearbyPointLoading ? '正在加载地点…' : (nearbyPointError ? '地点暂不可用' : '发现云海观测点')}}</text><text class="nearby-empty-desc" tt:if="{{!nearbyPointLoading}}">{{nearbyPointError || '授权定位查看附近观测点，也可以打开地图手动选点'}}</text><view class="nearby-locate-btn" tt:if="{{!nearbyPointLoading}}" bindtap="retryNearbyPoints">{{nearbyPointError ? '重新加载' : '重新定位'}}</view></view>
+      <view class="nearby-list" tt:elif="{{nearbyViewMode === 'list'}}">
+        <view class="nearby-point-card" tt:for="{{nearbyObservationPoints}}" tt:key="pointId" bindtap="onNearbyPointTap" data-index="{{index}}">
+          <view class="nearby-point-main">
+            <view class="nearby-point-top"><text class="nearby-point-name">{{item.name}}</text><text class="nearby-point-distance">{{item.distanceText}}</text></view>
+            <view class="nearby-point-meta"><text>{{item.region}}</text><text tt:if="{{item.altitude}}"> · 海拔 {{item.altitude}}m</text></view>
+            <text class="nearby-point-desc">{{item.description}}</text>
+          </view>
+          <text class="nearby-point-arrow">查看预测</text>
+        </view>
+        <button class="point-load-more" tt:if="{{nearbyObservationPoints.length < nearbyPointTotal}}" bindtap="loadMoreNearbyPoints">加载更多（{{nearbyObservationPoints.length}} / {{nearbyPointTotal}}）</button>
+      </view>
+      <view class="nearby-map-mode" tt:else>
+        <view class="nearby-map-shell">
+          <map
+            id="nearbyMap"
+            class="nearby-map"
+            latitude="{{nearbyMapLatitude}}"
+            longitude="{{nearbyMapLongitude}}"
+            scale="{{nearbyMapScale}}"
+            markers="{{nearbyMapMarkers}}"
+            include-points="{{nearbyMapIncludePoints}}"
+            show-location="true"
+            bindmarkertap="onNearbyMarkerTap"
+            bindregionchange="onNearbyMapRegionChange"
+          ></map>
+          <view class="nearby-map-center-pin"><text>⌖</text></view>
+          <text class="nearby-map-hint">拖动地图，点击观测点查看预报</text>
+          <view class="nearby-map-loading" tt:if="{{nearbyMapLoading}}"><view class="spinner"></view><text>正在更新附近地点…</text></view>
+        </view>
+        <button class="nearby-map-select" bindtap="onNearbyMapCenterSelect">点击地图中的观测点查看预报</button>
+        <view class="nearby-map-detail" tt:if="{{selectedNearbyMapPoint}}">
+          <view class="nearby-map-detail-main">
+            <view class="nearby-point-top"><text class="nearby-point-name">{{selectedNearbyMapPoint.name}}</text><text class="nearby-point-distance">{{selectedNearbyMapPoint.distanceText}}</text></view>
+            <text class="nearby-point-meta">{{selectedNearbyMapPoint.region}}<text tt:if="{{selectedNearbyMapPoint.altitude}}"> · 海拔 {{selectedNearbyMapPoint.altitude}}m</text></text>
+            <text class="nearby-point-desc">{{selectedNearbyMapPoint.description}}</text>
+          </view>
+          <view class="nearby-map-open" data-index="{{selectedNearbyMapPoint.index}}" bindtap="onNearbyMapPointOpen">查看预测</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 申请添加地点弹窗 -->
+  <view class="grade-modal" tt:if="{{showLocationRequestModal}}" catchtap="hideLocationRequestModal">
+    <view class="grade-modal-content request-modal-content" catchtap="stopPropagation">
+      <view class="grade-modal-header">
+        <text class="grade-modal-title">申请添加地点</text>
+        <text class="grade-modal-close" bindtap="hideLocationRequestModal">X</text>
+      </view>
+      <view class="grade-modal-body request-form">
+        <text class="request-form-intro">填写一个明确地点即可，我们会核对位置、海拔和云海观赏条件。</text>
+        <view class="form-item">
+          <text class="form-label">省市</text>
+          <input class="form-input" maxlength="40" placeholder="例如：浙江省杭州市" value="{{locationRequestProvinceCity}}" bindinput="onLocationRequestProvinceCityInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">地点/景区名</text>
+          <input class="form-input" maxlength="60" placeholder="例如：临安大明山" value="{{locationRequestPlaceName}}" bindinput="onLocationRequestPlaceNameInput" />
+        </view>
+        <text class="request-form-example">请填写具体山峰、景区或观景地点，不要只填写省市。</text>
+        <text class="request-form-error" tt:if="{{locationRequestError}}">{{locationRequestError}}</text>
+      </view>
+      <view class="grade-modal-footer request-footer">
+        <button class="submit-btn" loading="{{locationRequestSubmitting}}" disabled="{{locationRequestSubmitting}}" bindtap="submitLocationRequest">{{locationRequestSubmitting ? '提交中…' : '提交申请'}}</button>
+      </view>
+    </view>
+  </view>
+
+
+  <!-- 我的 -->
+  <view class="feature-content more-page" tt:if="{{activeFeature === 'more'}}">
+    <view class="more-header">
+      <text class="more-title">我的</text>
+    </view>
+
+    <view class="membership-card {{forecastUnlocked ? 'active' : 'inactive'}}">
+      <text class="membership-title">{{membershipStatusLoaded ? (forecastUnlocked ? '会员权益' : '基础权益') : '权益同步中'}}</text>
+      <view class="membership-expiry" tt:if="{{forecastUnlocked}}">
+        <block tt:if="{{forecastUnlockExpiresAt}}">
+          <text class="membership-expiry-label">权益有效至</text>
+          <text class="membership-expiry-value">{{forecastUnlockExpiryFullLabel}}</text>
+        </block>
+        <text class="membership-expiry-label" tt:else>有效期待同步</text>
+      </view>
+      <view class="membership-comparison-section">
+        <view class="membership-comparison-grid">
+          <view class="membership-comparison-column member">
+            <text class="membership-comparison-title">会员</text>
+            <text class="membership-comparison-item">3 天预报</text>
+            <text class="membership-comparison-item">免看页面广告</text>
+          </view>
+          <view class="membership-comparison-column">
+            <text class="membership-comparison-title">非会员</text>
+            <text class="membership-comparison-item">3 天免费预报</text>
+            <text class="membership-comparison-item">含页面广告</text>
+          </view>
+        </view>
+      </view>
+      <view class="membership-actions" tt:if="{{!forecastUnlocked}}">
+        <button class="membership-plans-link" tt:if="{{membershipPurchaseEnabled}}" bindtap="openMembershipPurchaseModal" disabled="{{membershipPaymentLoading}}">
+          <text>开通免广告会员</text><text class="membership-plans-arrow" aria-hidden="true">›</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="more-services-section">
+      <view class="more-services-toggle {{moreServicesExpanded ? 'expanded' : ''}}" bindtap="toggleMoreServices" hover-class="more-services-toggle-hover" role="button" aria-label="{{moreServicesExpanded ? '收起常用服务' : '展开常用服务'}}" aria-expanded="{{moreServicesExpanded}}">
+        <text class="more-section-title">常用服务</text>
+        <view class="more-services-toggle-state" aria-hidden="true">
+          <text>{{moreServicesExpanded ? '收起' : '展开'}}</text>
+          <view class="more-services-chevron"></view>
+        </view>
+      </view>
+      <view class="more-services-card" tt:if="{{moreServicesExpanded}}">
+        <view class="more-service-list">
+          <view class="more-service-item membership-orders-entry" bindtap="openMembershipOrders" role="button" aria-label="查看我的订单">
+            <text class="more-service-title">我的订单</text>
+            <text class="more-service-arrow">›</text>
+          </view>
+          <view class="more-service-item" data-source="more" bindtap="openLocationRequest" role="button" aria-label="申请添加云海观测地点">
+            <text class="more-service-title">申请添加地点</text>
+            <text class="more-service-arrow">›</text>
+          </view>
+        </view>
+
+        <view class="more-service-list operations-section" tt:if="{{isAdmin}}">
+          <view class="more-service-item" bindtap="openOperations" role="button" aria-label="运营管理">
+            <text class="more-service-title">运营管理</text>
+            <text class="more-service-arrow">›</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="more-community-section community-group-entry" tt:if="{{communityGroupAvailable}}">
+      <text class="more-section-title">加入云海交流群</text>
+      <view class="more-community-card">
+        <view class="more-community-qr-frame" bindtap="previewCommunityGroupQrCode" role="button" aria-label="云海交流群二维码，点击查看大图">
+          <image
+            class="more-community-qr"
+            src="{{communityGroupQrCodePath}}"
+            data-path="{{communityGroupQrCodePath}}"
+            mode="aspectFit"
+            show-menu-by-longpress="{{true}}"
+            binderror="onCommunityGroupQrCodeError"
+          />
+        </view>
+        <text class="more-community-hint">长按保存 · 微信扫一扫识别入群</text>
+      </view>
+    </view>
+
+    <view class="more-apps-section" tt:if="{{fireCloudAppId}}">
+      <text class="more-section-title">更多应用</text>
+      <view class="more-app-grid">
+        <view class="more-app-entry" bindtap="openFireCloudApp" hover-class="more-app-entry-hover" role="button" aria-label="打开火烧云预报小程序">
+          <view class="more-app-icon fire-cloud-app-icon" aria-hidden="true">
+            <view class="fire-cloud-sun"></view>
+            <view class="fire-cloud-bank fire-cloud-bank-back"></view>
+            <view class="fire-cloud-bank fire-cloud-bank-front"></view>
+          </view>
+          <text class="more-app-name">火烧云预报</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="ad-section" tt:if="{{profileBannerId && membershipStatusLoaded && !forecastUnlocked}}">
+      <ad
+        unit-id="{{profileBannerId}}"
+        bindload="adLoad"
+        binderror="adError"
+        bindclose="adClose"
+      ></ad>
+    </view>
+
+  </view>
+
+
+  <view class="grade-modal membership-purchase-modal" tt:if="{{showMembershipPurchaseModal}}" catchtap="closeMembershipPurchaseModal">
+    <view class="membership-modal-backdrop" catchtouchmove="stopPropagation"></view>
+    <view class="grade-modal-content membership-purchase-dialog" catchtap="stopPropagation">
+      <view class="grade-modal-header membership-modal-header">
+        <text class="grade-modal-title">购买会员</text>
+        <button class="membership-modal-close" bindtap="closeMembershipPurchaseModal" disabled="{{membershipPaymentLoading}}" hover-class="membership-modal-close-hover" aria-label="关闭会员购买卡片">
+          <view class="membership-modal-close-icon" aria-hidden="true"></view>
+        </button>
+      </view>
+      <view class="membership-modal-scroll">
+        <view class="membership-purchase-section membership-modal-body">
+          <text class="membership-modal-description">会员有效期内可免看预报页和“我的”页的广告。</text>
+          <template is="membershipPurchase" data="{{membershipPlans, selectedMembershipPlanId, membershipPlansLoading, membershipPaymentLoading, membershipPaymentPending, forecastUnlocked}}" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="trend-sheet-overlay" tt:if="{{showTrendSheet}}">
+    <view class="trend-sheet-backdrop" catchtap="closeCloudseaTrend" catchtouchmove="stopPropagation"></view>
+    <view class="trend-sheet" role="dialog" aria-label="逐小时云海趋势" aria-modal="true" catchtap="stopPropagation">
+      <view class="trend-sheet-handle"></view>
+      <view class="trend-sheet-header">
+        <view class="trend-sheet-heading"><text class="trend-sheet-title">逐小时趋势</text><text class="trend-sheet-subtitle">{{realtimeLocation.name || '观测点'}} · 云海评分</text></view>
+        <button class="trend-sheet-close" bindtap="closeCloudseaTrend" aria-label="关闭趋势图"><view class="trend-sheet-close-icon"></view></button>
+      </view>
+      <view class="trend-sheet-stats">
+        <view class="trend-sheet-stat"><text class="trend-sheet-stat-label">{{trendSheet.selectedTime}}</text><view><text class="trend-sheet-stat-value">{{trendSheet.selectedProbability == null ? '--' : trendSheet.selectedProbability}}</text><text class="trend-sheet-stat-unit" tt:if="{{trendSheet.selectedProbability != null}}">%</text></view></view>
+        <view class="trend-sheet-peak"><text class="trend-sheet-peak-label">时段最高</text><text class="trend-sheet-peak-value">{{trendSheet.bestProbability == null ? '--' : trendSheet.bestProbability + '%'}} <text class="trend-sheet-peak-time">{{trendSheet.bestTime}}</text></text></view>
+      </view>
+      <view class="trend-sheet-chart" tt:if="{{trendSheet && !trendSheetError}}">
+        <view class="trend-sheet-y-axis" style="height: {{trendSheet.height}}px;"><text style="top:12px">100</text><text style="top:46px">75</text><text style="top:80px">50</text><text style="top:114px">25</text><text style="top:148px">0</text></view>
+        <scroll-view class="trend-sheet-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+          <view class="trend-sheet-plot" style="width: {{trendSheet.width}}px; height: {{trendSheet.height}}px;">
+            <view class="trend-sheet-canvases"><canvas type="2d" class="trend-sheet-canvas" tt:for="{{trendSheet.chunks}}" tt:key="key" style="width: {{item.width}}px; height: {{trendSheet.height}}px;"></canvas></view>
+            <view class="trend-sheet-hit-areas"><view class="trend-sheet-hit" tt:for="{{trendSheet.columns}}" tt:key="index" data-index="{{index}}" bindtap="onTrendSheetHourTap" role="button" aria-label="{{item.dateLabel}} {{item.hourLabel}} 云海评分 {{item.probability == null ? '暂无数据' : item.probability + '%'}}"></view></view>
+          </view>
+          <view class="trend-sheet-times" style="width: {{trendSheet.width}}px;"><view class="trend-sheet-time" tt:for="{{trendSheet.columns}}" tt:key="index" data-index="{{index}}" bindtap="onTrendSheetHourTap"><text tt:if="{{item.showHour}}">{{item.hourLabel}}</text><text class="trend-sheet-date" tt:if="{{item.showDateLabel}}">{{item.dateLabel}}</text></view></view>
+        </scroll-view>
+      </view>
+      <view class="trend-sheet-error" tt:if="{{trendSheetError}}"><text>{{trendSheetError}}</text><button bindtap="retryTrendSheet">重试</button></view>
+      <view class="trend-sheet-hint">左右滑动查看更多 · 点击查看时刻</view>
+    </view>
+  </view>
+
+  <!-- 底部固定导航栏 -->
+  <view class="bottom-nav" tt:if="{{!showPointPrediction}}">
+    <view class="nav-item {{activeFeature === 'nearby' ? 'active' : ''}}" bindtap="switchFeature" data-feature="nearby">
+      <text class="nav-icon">⌖</text>
+      <text class="nav-text">附近</text>
+    </view>
+    <view class="nav-item {{activeFeature === 'more' ? 'active' : ''}}" bindtap="switchFeature" data-feature="more">
+      <text class="nav-icon">○</text>
+      <text class="nav-text">我的</text>
+    </view>
+  </view>
+</view>
