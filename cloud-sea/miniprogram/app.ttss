@@ -1,0 +1,7 @@
+@import "./styles/theme.ttss";
+
+page {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', sans-serif;
+}

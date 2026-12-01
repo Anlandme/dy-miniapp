@@ -1,0 +1,63 @@
+<view class="group-admin-page">
+  <view class="group-admin-header">
+    <text class="group-admin-title">交流群管理</text>
+    <text class="group-admin-subtitle">更新公开入群二维码，或临时暂停新用户入群。</text>
+  </view>
+
+  <view class="group-admin-state" tt:if="{{authLoading}}">
+    <text class="group-admin-state-title">正在确认管理员身份…</text>
+  </view>
+
+  <view class="group-admin-state group-admin-state-error" tt:elif="{{!isAdmin}}">
+    <text class="group-admin-state-title">无法进入交流群管理</text>
+    <text class="group-admin-state-desc">{{authError}}</text>
+    <button class="group-admin-button group-admin-button-secondary" bindtap="retryAdminCheck" disabled="{{authLoading}}">重新验证</button>
+  </view>
+
+  <block tt:else>
+    <view class="group-admin-card">
+      <view class="group-admin-row">
+        <view class="group-admin-row-main">
+          <text class="group-admin-card-title">入群状态</text>
+          <text class="group-admin-card-desc">{{enabledText}}</text>
+        </view>
+        <switch checked="{{pauseChecked}}" disabled="{{configLoading || choosing || uploading || savingEnabled || configStale || syncUnconfirmed}}" bindchange="onPauseSwitchChange" color="#276e58" aria-label="暂停入群" />
+      </view>
+      <text class="group-admin-note">开关打开表示暂停入群；关闭暂停会立即向云端保存开放状态。</text>
+      <text class="group-admin-error" tt:if="{{configError}}">{{configError}}</text>
+      <button class="group-admin-button group-admin-button-secondary" bindtap="refreshConfig" loading="{{configLoading}}" disabled="{{configLoading || uploading || savingEnabled}}">刷新配置</button>
+    </view>
+
+    <view class="group-admin-card">
+      <text class="group-admin-card-title">当前二维码</text>
+      <view class="group-admin-preview-frame" tt:if="{{serverPreviewPath}}" bindtap="previewServerQrCode" role="button" aria-label="预览当前二维码">
+        <image class="group-admin-qr-image" src="{{serverPreviewPath}}" data-path="{{serverPreviewPath}}" mode="aspectFit" binderror="onServerQrError" />
+      </view>
+      <view class="group-admin-empty-preview" tt:elif="{{config.qrCodeUrl}}">
+        <text>{{serverPreviewError || '正在加载当前二维码预览…'}}</text>
+      </view>
+      <view class="group-admin-empty-preview" tt:else>
+        <text>尚未上传入群二维码。</text>
+      </view>
+      <text class="group-admin-meta">更新时间：{{updatedAtText}}</text>
+      <text class="group-admin-meta">有效期：{{expiresAtText}}</text>
+    </view>
+
+    <view class="group-admin-card">
+      <text class="group-admin-card-title">更新二维码</text>
+      <text class="group-admin-card-desc">仅支持相册中的 PNG、JPEG 或 WEBP 原图，大小不超过 512KB。选择后需要确认才会写入云端。</text>
+      <button class="group-admin-button" bindtap="chooseQrImage" loading="{{choosing}}" disabled="{{configLoading || choosing || uploading || savingEnabled || configStale || syncUnconfirmed}}">从相册选择二维码</button>
+      <text class="group-admin-error" tt:if="{{draftError}}">{{draftError}}</text>
+
+      <view class="group-admin-draft" tt:if="{{hasDraft}}">
+        <view class="group-admin-preview-frame" bindtap="previewDraftQrCode" role="button" aria-label="预览待更新二维码">
+          <image class="group-admin-qr-image" src="{{draftQrPath}}" mode="aspectFit" binderror="onDraftQrError" />
+        </view>
+        <text class="group-admin-meta" tt:if="{{draftSizeText}}">待上传图片：{{draftSizeText}}</text>
+        <button class="group-admin-button" bindtap="confirmUploadQrCode" loading="{{uploading}}" disabled="{{configLoading || choosing || uploading || savingEnabled || configStale || syncUnconfirmed || draftError}}">确认更新二维码</button>
+        <button class="group-admin-button group-admin-button-secondary" bindtap="clearDraft" disabled="{{uploading}}">取消选择</button>
+      </view>
+      <text class="group-admin-error" tt:if="{{uploadError}}">{{uploadError}}</text>
+    </view>
+  </block>
+</view>

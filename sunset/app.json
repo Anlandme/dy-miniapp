@@ -1,0 +1,12 @@
+{
+  "pages": ["pages/index/index"],
+  "window": {
+    "backgroundColor": "#f3eedf",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#f8f3e7",
+    "navigationBarTitleText": "朝霞晚霞预报",
+    "navigationBarTextStyle": "black"
+  },
+  "permission": { "scope.userLocation": { "desc": "获取您的位置，用于查询当地朝霞晚霞预报" } },
+  "usePrivacyCheck": true
+}

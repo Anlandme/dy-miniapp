@@ -1,0 +1,55 @@
+<view class="page">
+  <view class="search-card">
+    <view class="search-row">
+      <input class="search-input" placeholder="搜索城市或地点" placeholder-style="color:#969b9d" value="{{locationInput}}" bindinput="onInput" bindconfirm="searchLocation" />
+      <button class="search-button" bindtap="searchLocation" loading="{{loading}}" disabled="{{loading || locating}}">查询</button>
+    </view>
+    <view class="actions">
+      <button class="action" bindtap="locate" disabled="{{loading || locating}}">定位</button>
+      <button class="action" bindtap="chooseLocation" disabled="{{loading || locating}}">地图选点</button>
+    </view>
+  </view>
+
+  <view class="state" tt:if="{{locating || loading}}"><view class="spinner"></view><text>{{locating ? '正在定位您的位置...' : '正在计算，请稍等...'}}</text></view>
+  <view class="state error" tt:if="{{error && !loading && !locating}}">{{error}}</view>
+  <view class="empty" tt:if="{{!point && !error && !loading && !locating}}"><text class="empty-icon">🌅</text><text class="empty-title">查询朝霞晚霞预报</text><text class="empty-desc">定位、地图选点或搜索地点，查看该地朝霞晚霞预报</text></view>
+
+  <view class="sun-card" tt:if="{{sunTimes}}">
+    <view class="sun-pair"><view class="sun-item"><text class="sun-icon">🌅</text><view><text class="sun-label">日出</text><text class="sun-time">{{sunTimes.sunrise}}</text></view></view><view class="sun-item"><text class="sun-icon">🌇</text><view><text class="sun-label">日落</text><text class="sun-time">{{sunTimes.sunset}}</text></view></view></view>
+    <view class="photo-row"><text>黄金参考</text><text>{{sunTimes.morningGoldenHour.start}}-{{sunTimes.morningGoldenHour.end}} / {{sunTimes.eveningGoldenHour.start}}-{{sunTimes.eveningGoldenHour.end}}</text></view>
+    <view class="photo-row"><text>蓝调参考</text><text>{{sunTimes.morningBlueHour.start}}-{{sunTimes.morningBlueHour.end}} / {{sunTimes.eveningBlueHour.start}}-{{sunTimes.eveningBlueHour.end}}</text></view>
+  </view>
+  <view class="forecast-card" tt:if="{{rows.length}}">
+    <view class="forecast-header"><view bindtap="showHelp"><text class="title">朝霞晚霞</text><text class="help">?</text></view><text class="location">📍 {{locationName}}</text></view>
+    <view class="table-row table-head"><text class="date-cell">日期</text><text class="data-cell">GFS</text><text class="data-cell">IFS</text><text class="blue-cell" bindtap="showBlueHelp">蓝天等级 ⓘ</text><text class="aod-cell" bindtap="showAodHelp">AOD ⓘ</text></view>
+    <view class="table-row" tt:for="{{rows}}" tt:key="id"><text class="date-cell">{{item.dateLabel}}</text><view class="data-cell"><text class="pill level-{{item.algorithmLevel}}">{{item.algorithmDesc}}</text></view><view class="data-cell"><text class="pill level-{{item.professionalLevel}}">{{item.professionalDesc}}</text></view><text class="blue-cell blue-value">{{item.blueDesc}}</text><text class="aod-cell aod-value">{{item.aodText}}</text></view>
+    <button tt:if="{{!unlocked}}" class="unlock-forecast" bindtap="unlockForecast" loading="{{adLoading}}" disabled="{{adLoading}}">看广告解锁第三天预报 · 24 小时</button>
+    <view class="note">预报仅供参考，实际观测受天气变化及地形影响</view>
+  </view>
+  <view class="forecast-card map-card">
+    <view class="forecast-header"><text class="title">朝晚霞预报图</text><button tt:if="{{useMapImage}}" class="point-picker" bindtap="chooseMapPoint">选点查预报</button><text tt:else class="location">点击地图查看点位预报</text></view>
+    <view class="map-controls"><button class="map-choice {{mapSource === 'gfs' ? 'selected' : ''}}" data-value="gfs" bindtap="changeMapSource">GFS</button><button class="map-choice {{mapSource === 'ifs' ? 'selected' : ''}}" data-value="ifs" bindtap="changeMapSource">IFS</button><button class="map-choice {{mapScene === 'sunrise' ? 'selected' : ''}}" data-value="sunrise" bindtap="changeMapScene">朝霞</button><button class="map-choice {{mapScene === 'sunset' ? 'selected' : ''}}" data-value="sunset" bindtap="changeMapScene">晚霞</button></view>
+    <view class="map-controls"><button tt:for="{{mapDates}}" tt:key="value" class="map-choice {{index === mapDateIndex ? 'selected' : ''}}" data-index="{{index}}" bindtap="changeMapDate" disabled="{{index === 1 && adLoading}}">{{index === 1 && !unlocked ? '看广告解锁明天 · 24 小时' : item.label}}</button></view>
+    <block tt:if="{{useMapImage}}">
+      <image tt:if="{{mapImagePath}}" class="national-map" mode="widthFix" src="{{mapImagePath}}" data-path="{{mapImagePath}}" bindtap="previewMapImage" binderror="mapImageFailed"></image>
+    </block>
+    <map tt:else id="forecastMap" class="map" latitude="{{32}}" longitude="{{104}}" scale="{{3}}" enable-scroll="{{!mapPageScrolling}}" enable-zoom="{{true}}" bindtap="onMapTap"></map>
+    <view class="map-status" tt:if="{{mapLoading}}">正在加载预报图…</view><view class="map-status error" tt:if="{{mapError && !mapLoading}}" bindtap="loadHeatmap">{{mapError}}，点击重试</view>
+    <view tt:if="{{mapLegend.length}}" class="legend"><view class="legend-item" tt:for="{{mapLegend}}" tt:key="level"><text class="legend-color" style="background: {{item.color}};"></text>{{item.name}}</view></view>
+  </view>
+  <view class="mask" tt:if="{{mapPointOpen}}" bindtap="closeMapPoint"></view><view class="map-popup" tt:if="{{mapPointOpen}}"><view class="popup-header"><text>点位预报</text><text class="close" bindtap="closeMapPoint">×</text></view><view class="map-status" tt:if="{{mapPointLoading}}">正在查询…</view><view class="map-status error" tt:if="{{mapPointError}}">{{mapPointError}}</view><view class="table-row table-head" tt:if="{{mapPointRows.length}}"><text class="date-cell">日期</text><text class="data-cell">GFS</text><text class="data-cell">IFS</text><text class="blue-cell">蓝天等级</text><text class="aod-cell">AOD</text></view><view class="table-row" tt:for="{{mapPointRows}}" tt:key="id"><text class="date-cell">{{item.dateLabel}}</text><view class="data-cell"><text class="pill level-{{item.algorithmLevel}}">{{item.algorithmDesc}}</text></view><view class="data-cell"><text class="pill level-{{item.professionalLevel}}">{{item.professionalDesc}}</text></view><text class="blue-cell blue-value">{{item.blueDesc}}</text><text class="aod-cell">{{item.aodText}}</text></view></view>
+  <view class="mask help-mask" tt:if="{{helpContent}}" bindtap="closeHelp" catchtouchmove="preventHelpClose"></view>
+  <view class="help-popup" tt:if="{{helpContent}}" catchtap="preventHelpClose">
+    <view class="popup-header"><text>{{helpContent.title}}</text><text class="close" bindtap="closeHelp">×</text></view>
+    <scroll-view class="help-scroll" scroll-y="{{true}}">
+      <view tt:for="{{helpContent.sections}}" tt:for-item="section" tt:key="index" class="help-section">
+        <view class="help-section-title" tt:if="{{section.title}}">{{section.title}}</view>
+        <view class="help-intro">{{section.intro}}</view>
+        <view tt:for="{{section.items}}" tt:for-item="entry" tt:key="number" class="help-item">
+          <text class="help-badge">{{entry.number}}</text><view class="help-item-content"><text class="help-name">{{entry.name}}</text><text class="help-desc">{{entry.desc}}</text></view>
+        </view>
+      </view>
+      <view class="help-note">{{helpContent.note}}</view>
+    </scroll-view>
+  </view>
+</view>

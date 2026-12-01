@@ -1,0 +1,55 @@
+<view class="membership-orders-page admin-orders-page">
+  <view class="membership-orders-toolbar">
+    <text class="membership-orders-toolbar-label">近 {{days}} 天会员订单，按北京时间下单日统计。</text>
+    <button class="membership-orders-refresh" size="mini" bindtap="refreshBillSummary" disabled="{{billsLoading}}">刷新</button>
+  </view>
+
+  <view class="admin-note">按下单日统计。成功金额仅计人民币实付订单，钻石订单可在明细中查看。</view>
+
+  <view class="membership-orders-error" tt:if="{{billsError}}">
+    <text>{{billsError}}</text>
+    <button class="membership-secondary-button" bindtap="retryBillSummary" disabled="{{billsLoading}}">重试查询</button>
+  </view>
+
+  <view class="membership-orders-state" tt:if="{{billsLoading && !bills.length}}">正在查询订单…</view>
+
+  <block tt:if="{{!billsForbidden && (bills.length || billsLoaded)}}">
+    <view class="admin-summary-card">
+      <view class="admin-summary-item">
+        <text class="admin-summary-value">{{total.orderCount}}</text>
+        <text class="admin-summary-label">总订单</text>
+      </view>
+      <view class="admin-summary-item">
+        <text class="admin-summary-value">{{total.successOrderCount}}</text>
+        <text class="admin-summary-label">成功订单</text>
+      </view>
+      <view class="admin-summary-item">
+        <text class="admin-summary-value amount">{{total.successAmountText}}</text>
+        <text class="admin-summary-label">成功金额</text>
+      </view>
+    </view>
+
+    <view class="membership-order-card admin-bill-card" tt:for="{{bills}}" tt:key="date" data-date="{{item.date}}" bindtap="openBillDetail">
+      <view class="membership-order-head">
+        <text class="membership-order-name">{{item.date}}</text>
+        <text class="membership-order-status success">查看明细</text>
+      </view>
+      <view class="admin-bill-metrics">
+        <view class="admin-bill-metric">
+          <text class="admin-bill-value">{{item.orderCount}}</text>
+          <text class="admin-bill-label">订单</text>
+        </view>
+        <view class="admin-bill-metric">
+          <text class="admin-bill-value">{{item.successOrderCount}}</text>
+          <text class="admin-bill-label">成功</text>
+        </view>
+        <view class="admin-bill-metric">
+          <text class="admin-bill-value amount">{{item.successAmountText}}</text>
+          <text class="admin-bill-label">金额</text>
+        </view>
+      </view>
+    </view>
+    <view class="membership-orders-state" tt:if="{{billsLoaded && !bills.length && !billsLoading}}">近 {{days}} 天暂无订单。</view>
+    <text class="membership-orders-end" tt:if="{{bills.length}}">已显示近 {{days}} 天订单统计</text>
+  </block>
+</view>

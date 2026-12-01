@@ -1,0 +1,2 @@
+page { background: #f3eedf; color: #292820; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+button::after { border: 0; }

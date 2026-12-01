@@ -1,0 +1,31 @@
+<view class="trend-detail-page">
+  <view class="trend-detail-heading" tt:if="{{locationName}}">
+    <text class="trend-detail-location">{{locationName}}</text>
+    <text class="trend-detail-model">{{weatherMode === 'ifs' ? 'IFS' : 'GFS'}}</text>
+  </view>
+  <view class="trend-detail-loading" tt:if="{{loading}}">正在加载逐小时概率…</view>
+  <view class="trend-detail-error" tt:elif="{{errorMessage}}">
+    <text>{{errorMessage}}</text>
+    <button bindtap="returnToPrediction">返回预测页</button>
+  </view>
+  <block tt:else>
+    <view class="trend-chart-card">
+      <view class="trend-summary" tt:if="{{trendChartSummary}}">
+        <view class="trend-current">
+          <text class="trend-current-label">当前</text>
+          <text class="trend-current-value">{{trendChartSummary.currentProbability == null ? '--' : trendChartSummary.currentProbability + '%'}}</text>
+        </view>
+        <view class="trend-peak-summary">
+          <text class="trend-peak-probability">最高 {{trendChartSummary.bestProbability}}%</text>
+          <text class="trend-peak-time">{{trendChartSummary.bestHour}}</text>
+        </view>
+      </view>
+      <scroll-view class="trend-chart-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+        <view class="trend-canvas-container" style="width: {{trendChartWidth}}px;">
+          <canvas type="2d" id="trendChart" class="trend-canvas" style="width: {{trendChartWidth}}px; height: 210px;"></canvas>
+        </view>
+      </scroll-view>
+    </view>
+    <text class="trend-detail-hint">左右滑动查看逐小时概率</text>
+  </block>
+</view>
