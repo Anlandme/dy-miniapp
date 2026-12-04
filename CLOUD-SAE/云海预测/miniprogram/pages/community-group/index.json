@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "云海交流群",
-  "navigationBarBackgroundColor": "#e9f5ee",
-  "navigationBarTextStyle": "black",
-  "backgroundColor": "#f1f8f4",
-  "backgroundTextStyle": "dark",
-  "enablePullDownRefresh": true,
-  "usingComponents": {}
-}
